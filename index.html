@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>就職支援管理システム</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>就職支援管理システム</h1>
+            <div class="filters">
+                <select id="courseFilter">
+                    <option value="">すべてのコース</option>
+                </select>
+                <input type="month" id="monthFilter">
+                <button id="searchBtn">検索</button>
+            </div>
+        </header>
+
+        <div class="kpi-cards">
+            <div class="kpi-card">
+                <h3>応募企業数</h3>
+                <div class="kpi-value" id="applicationCount">-</div>
+                <div class="kpi-detail">全受講生平均: <span id="avgApplication">-</span></div>
+            </div>
+            <div class="kpi-card">
+                <h3>書類通過率</h3>
+                <div class="kpi-value" id="documentPassRate">-</div>
+                <div class="kpi-detail">前月比: <span id="documentTrend">-</span></div>
+            </div>
+            <div class="kpi-card">
+                <h3>内定率</h3>
+                <div class="kpi-value" id="jobOfferRate">-</div>
+                <div class="kpi-detail">目標: <span>60%</span></div>
+            </div>
+        </div>
+
+        <div class="student-list">
+            <div class="list-header">
+                <h2>受講生一覧</h2>
+                <button id="addStudentBtn" class="btn-primary">
+                    <span class="material-icons">person_add</span> 新規登録
+                </button>
+            </div>
+            <table id="studentTable">
+                <thead>
+                    <tr>
+                        <th>受講生ID</th>
+                        <th>氏名</th>
+                        <th>コース名</th>
+                        <th>応募企業数</th>
+                        <th>書類通過率</th>
+                        <th>内定率</th>
+                        <th>アクション</th>
+                    </tr>
+                </thead>
+                <tbody id="studentTableBody">
+                    <!-- データはJavaScriptで動的に挿入 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- モーダルウィンドウ -->
+    <div id="studentModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>受講生詳細</h2>
+            <div class="modal-body" id="studentDetail">
+                <!-- 詳細はJavaScriptで動的に挿入 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
