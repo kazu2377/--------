@@ -1,7 +1,8 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { LogOut, Plus } from "lucide-react";
+import { LogOut } from "lucide-react";
+import AddApplicationModal from "@/components/AddApplicationModal";
 
 export default async function StudentDashboard() {
     const supabase = await createClient();
@@ -127,10 +128,7 @@ export default async function StudentDashboard() {
             <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
                 <div className="p-6 border-b border-border flex justify-between items-center">
                     <h2 className="text-lg font-bold text-primary">自分の応募履歴</h2>
-                    <button className="bg-primary text-white px-4 py-2 rounded-lg font-semibold hover:bg-primary-light flex items-center gap-2 transition-transform hover:-translate-y-px text-sm">
-                        <Plus size={16} />
-                        応募を追加
-                    </button>
+                    <AddApplicationModal />
                 </div>
 
                 {applications.length === 0 ? (
