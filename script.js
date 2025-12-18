@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // グローバル変数
     let students = [...sampleStudents];
     let currentStudent = null;
@@ -65,13 +65,13 @@ document.addEventListener('DOMContentLoaded', function() {
     function filterStudents() {
         const selectedCourse = courseFilter.value;
         const selectedMonth = monthFilter.value;
-        
+
         let filtered = [...sampleStudents];
-        
+
         if (selectedCourse) {
             filtered = filtered.filter(student => student.course === selectedCourse);
         }
-        
+
         if (selectedMonth) {
             const [year, month] = selectedMonth.split('-').map(Number);
             filtered = filtered.filter(student => {
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return gradDate.getFullYear() === year && (gradDate.getMonth() + 1) === month;
             });
         }
-        
+
         students = filtered;
         renderStudentTable(students);
         updateKPIs(students);
@@ -88,28 +88,28 @@ document.addEventListener('DOMContentLoaded', function() {
     // 学生テーブルをレンダリング
     function renderStudentTable(students) {
         studentTableBody.innerHTML = '';
-        
+
         if (students.length === 0) {
             const row = document.createElement('tr');
             row.innerHTML = `<td colspan="7" class="text-center">該当する受講生が見つかりませんでした</td>`;
             studentTableBody.appendChild(row);
             return;
         }
-        
+
         students.forEach(student => {
             const applications = student.applications || [];
             const documentPassed = applications.filter(app => app.documentResult === '通過').length;
             const interviews = applications.filter(app => app.hasInterview).length;
             const jobOffers = applications.filter(app => app.hasJobOffer).length;
-            
-            const documentPassRate = applications.length > 0 
-                ? Math.round((documentPassed / applications.length) * 100) 
+
+            const documentPassRate = applications.length > 0
+                ? Math.round((documentPassed / applications.length) * 100)
                 : 0;
-                
-            const jobOfferRate = interviews > 0 
-                ? Math.round((jobOffers / interviews) * 100) 
+
+            const jobOfferRate = interviews > 0
+                ? Math.round((jobOffers / interviews) * 100)
                 : 0;
-            
+
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${student.id}</td>
@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <button class="btn-detail" data-id="${student.id}">詳細</button>
                 </td>
             `;
-            
+
             row.querySelector('.btn-detail').addEventListener('click', () => showStudentDetail(student.id));
             studentTableBody.appendChild(row);
         });
@@ -138,45 +138,45 @@ document.addEventListener('DOMContentLoaded', function() {
             documentTrendEl.textContent = '0%';
             return;
         }
-        
+
         // 応募企業数の合計
         const totalApplications = students.reduce((sum, student) => {
             return sum + (student.applications ? student.applications.length : 0);
         }, 0);
-        
+
         // 書類通過数
         const documentPassed = students.reduce((sum, student) => {
-            return sum + (student.applications ? 
+            return sum + (student.applications ?
                 student.applications.filter(app => app.documentResult === '通過').length : 0);
         }, 0);
-        
+
         // 面接数
         const interviews = students.reduce((sum, student) => {
-            return sum + (student.applications ? 
+            return sum + (student.applications ?
                 student.applications.filter(app => app.hasInterview).length : 0);
         }, 0);
-        
+
         // 内定数
         const jobOffers = students.reduce((sum, student) => {
-            return sum + (student.applications ? 
+            return sum + (student.applications ?
                 student.applications.filter(app => app.hasJobOffer).length : 0);
         }, 0);
-        
+
         // 計算
         const avgApplications = Math.round(totalApplications / students.length * 10) / 10;
-        const passRate = totalApplications > 0 
-            ? Math.round((documentPassed / totalApplications) * 100) 
+        const passRate = totalApplications > 0
+            ? Math.round((documentPassed / totalApplications) * 100)
             : 0;
-        const offerRate = interviews > 0 
-            ? Math.round((jobOffers / interviews) * 100) 
+        const offerRate = interviews > 0
+            ? Math.round((jobOffers / interviews) * 100)
             : 0;
-        
+
         // 表示を更新
         applicationCountEl.textContent = totalApplications;
         documentPassRateEl.textContent = `${passRate}%`;
         jobOfferRateEl.textContent = `${offerRate}%`;
         avgApplicationEl.textContent = avgApplications;
-        
+
         // トレンド（簡易的に前月比を表示）
         const trend = Math.floor(Math.random() * 10) - 2; // ランダムな値（デモ用）
         documentTrendEl.textContent = `${trend >= 0 ? '+' : ''}${trend}%`;
@@ -187,9 +187,9 @@ document.addEventListener('DOMContentLoaded', function() {
     function showStudentDetail(studentId) {
         const student = sampleStudents.find(s => s.id === studentId);
         if (!student) return;
-        
+
         currentStudent = student;
-        
+
         // モーダルにデータを表示
         const detailEl = document.getElementById('studentDetail');
         detailEl.innerHTML = `
@@ -204,28 +204,25 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <div class="tab-content active" id="applications-tab">
                 ${renderApplicationsTable(student.applications || [])}
-                <button class="btn-primary" id="addApplicationBtn">
-                    <span class="material-icons">add</span> 応募を追加
-                </button>
             </div>
             <div class="tab-content" id="stats-tab">
                 ${renderStatsTab(student)}
             </div>
         `;
-        
+
         // タブ切り替えのイベントを設定
         setupTabs();
-        
+
         // 応募追加ボタンのイベントを設定
         const addBtn = document.getElementById('addApplicationBtn');
         if (addBtn) {
             addBtn.addEventListener('click', showAddApplicationForm);
         }
-        
+
         // モーダルを表示
         studentModal.style.display = 'flex';
     }
-    
+
     // 応募一覧テーブルをレンダリング
     function renderApplicationsTable(applications) {
         if (applications.length === 0) {
@@ -236,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </button>
             `;
         }
-        
+
         return `
             <div class="table-responsive">
                 <table class="applications-table">
@@ -274,28 +271,28 @@ document.addEventListener('DOMContentLoaded', function() {
             </button>
         `;
     }
-    
+
     // 統計タブをレンダリング
     function renderStatsTab(student) {
         const applications = student.applications || [];
         const documentPassed = applications.filter(app => app.documentResult === '通過').length;
         const interviews = applications.filter(app => app.hasInterview).length;
         const jobOffers = applications.filter(app => app.hasJobOffer).length;
-        
-        const documentPassRate = applications.length > 0 
-            ? Math.round((documentPassed / applications.length) * 100) 
+
+        const documentPassRate = applications.length > 0
+            ? Math.round((documentPassed / applications.length) * 100)
             : 0;
-            
-        const jobOfferRate = interviews > 0 
-            ? Math.round((jobOffers / interviews) * 100) 
+
+        const jobOfferRate = interviews > 0
+            ? Math.round((jobOffers / interviews) * 100)
             : 0;
-        
+
         // 応募ソースの集計
         const sources = {};
         applications.forEach(app => {
             sources[app.source] = (sources[app.source] || 0) + 1;
         });
-        
+
         const sourceItems = Object.entries(sources).map(([source, count]) => {
             const percentage = Math.round((count / applications.length) * 100);
             return `
@@ -308,7 +305,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             `;
         }).join('');
-        
+
         return `
             <div class="stats-container">
                 <div class="stat-card">
@@ -338,18 +335,18 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         `;
     }
-    
+
     // タブ切り替えを設定
     function setupTabs() {
         const tabs = document.querySelectorAll('.tab');
         const tabContents = document.querySelectorAll('.tab-content');
-        
+
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
                 // アクティブなタブを削除
                 tabs.forEach(t => t.classList.remove('active'));
                 tabContents.forEach(c => c.classList.remove('active'));
-                
+
                 // クリックしたタブをアクティブに
                 tab.classList.add('active');
                 const tabId = tab.getAttribute('data-tab');
@@ -357,7 +354,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
-    
+
     // ステータスバッジを取得
     function getStatusBadge(status) {
         const statusMap = {
@@ -367,11 +364,11 @@ document.addEventListener('DOMContentLoaded', function() {
             '内定': 'status-success',
             '不採用': 'status-error'
         };
-        
+
         const className = statusMap[status] || 'status-default';
         return `<span class="status-badge ${className}">${status}</span>`;
     }
-    
+
     // 日付をフォーマット
     function formatDate(dateString) {
         if (!dateString) return '-';
@@ -382,7 +379,7 @@ document.addEventListener('DOMContentLoaded', function() {
             day: '2-digit'
         }).replace(/\//g, '/');
     }
-    
+
     // 新規学生追加フォームを表示
     function showAddStudentForm() {
         const detailEl = document.getElementById('studentDetail');
@@ -397,9 +394,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <label for="studentCourse">コース</label>
                     <select id="studentCourse" class="form-control" required>
                         <option value="">選択してください</option>
-                        ${courses.map(course => 
-                            `<option value="${course}">${course}</option>`
-                        ).join('')}
+                        ${courses.map(course =>
+            `<option value="${course}">${course}</option>`
+        ).join('')}
                     </select>
                 </div>
                 <div class="form-group">
@@ -412,22 +409,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             </form>
         `;
-        
+
         // 今日の日付をデフォルトに設定
         document.getElementById('graduationDate').valueAsDate = new Date();
-        
+
         // フォームのイベントを設定
         const form = document.getElementById('studentForm');
         form.addEventListener('submit', handleAddStudentSubmit);
-        
+
         const cancelBtn = document.getElementById('cancelAddStudent');
         cancelBtn.addEventListener('click', () => {
             studentModal.style.display = 'none';
         });
-        
+
         studentModal.style.display = 'flex';
     }
-    
+
     // 新規応募追加フォームを表示
     function showAddApplicationForm() {
         const detailEl = document.getElementById('studentDetail');
@@ -462,24 +459,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             </form>
         `;
-        
+
         // 今日の日付をデフォルトに設定
         document.getElementById('applicationDate').valueAsDate = new Date();
-        
+
         // フォームのイベントを設定
         const form = document.getElementById('applicationForm');
         form.addEventListener('submit', handleAddApplicationSubmit);
-        
+
         const cancelBtn = document.getElementById('cancelAddApplication');
         cancelBtn.addEventListener('click', () => {
             showStudentDetail(currentStudent.id);
         });
     }
-    
+
     // 新規学生を追加
     function handleAddStudentSubmit(e) {
         e.preventDefault();
-        
+
         const newStudent = {
             id: `STD${String(sampleStudents.length + 1).padStart(3, '0')}`,
             name: document.getElementById('studentName').value,
@@ -487,20 +484,20 @@ document.addEventListener('DOMContentLoaded', function() {
             graduationDate: document.getElementById('graduationDate').value,
             applications: []
         };
-        
+
         sampleStudents.push(newStudent);
         renderStudentTable(students);
         updateKPIs(students);
         studentModal.style.display = 'none';
-        
+
         // 追加した学生を表示
         showStudentDetail(newStudent.id);
     }
-    
+
     // 新規応募を追加
     function handleAddApplicationSubmit(e) {
         e.preventDefault();
-        
+
         const newApplication = {
             company: document.getElementById('companyName').value,
             date: document.getElementById('applicationDate').value,
@@ -512,29 +509,29 @@ document.addEventListener('DOMContentLoaded', function() {
             workHistoryCreated: false,
             portfolioSubmitted: false
         };
-        
+
         if (!currentStudent.applications) {
             currentStudent.applications = [];
         }
-        
+
         currentStudent.applications.push(newApplication);
-        
+
         // 学生の詳細を再表示
         showStudentDetail(currentStudent.id);
-        
+
         // テーブルとKPIを更新
         renderStudentTable(students);
         updateKPIs(students);
-        
+
         // ローカルストレージを更新
         localStorage.setItem('students', JSON.stringify(students));
     }
-    
+
     // 応募情報編集フォームを表示
     function showEditApplicationForm(applicationIndex) {
         const application = currentStudent.applications[applicationIndex];
         const detailEl = document.getElementById('studentDetail');
-        
+
         detailEl.innerHTML = `
             <h3>応募情報を編集</h3>
             <form id="editApplicationForm" data-index="${applicationIndex}">
@@ -607,7 +604,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // フォームのイベントリスナーを設定
         const form = document.getElementById('editApplicationForm');
         form.addEventListener('submit', handleEditApplicationSubmit);
-        
+
         const cancelBtn = document.getElementById('cancelEditApplication');
         cancelBtn.addEventListener('click', () => {
             showStudentDetail(currentStudent.id);
@@ -617,11 +614,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // 編集フォームの送信を処理
     function handleEditApplicationSubmit(e) {
         e.preventDefault();
-        
+
         const form = e.target;
         const applicationIndex = parseInt(form.dataset.index, 10);
         const application = currentStudent.applications[applicationIndex];
-        
+
         // フォームの値を取得して更新
         application.company = document.getElementById('editCompanyName').value;
         application.date = document.getElementById('editApplicationDate').value;
@@ -629,19 +626,19 @@ document.addEventListener('DOMContentLoaded', function() {
         application.source = document.getElementById('editSource').value;
         application.status = document.getElementById('editStatus').value;
         application.documentResult = document.getElementById('editDocumentResult').value;
-        
+
         // チェックボックスの値を取得
         application.resumeCreated = document.querySelector('input[name="resumeCreated"]').checked;
         application.workHistoryCreated = document.querySelector('input[name="workHistoryCreated"]').checked;
         application.portfolioSubmitted = document.querySelector('input[name="portfolioSubmitted"]').checked;
-        
+
         // 学生詳細を再表示
         showStudentDetail(currentStudent.id);
-        
+
         // テーブルとKPIを更新
         renderStudentTable(students);
         updateKPIs(students);
-        
+
         // ローカルストレージを更新
         localStorage.setItem('students', JSON.stringify(students));
     }
@@ -671,10 +668,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // 初期化を実行
     loadFromLocalStorage();
     init();
-    
+
     // 学生詳細を表示する関数をオーバーライドして編集ボタンの設定を追加
     const originalShowStudentDetail = showStudentDetail;
-    showStudentDetail = function(studentId) {
+    showStudentDetail = function (studentId) {
         originalShowStudentDetail(studentId);
         // 非同期でDOMが更新されるのを待ってから実行
         setTimeout(setupEditButtons, 0);
