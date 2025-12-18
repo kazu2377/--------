@@ -1,4 +1,10 @@
 document.addEventListener('DOMContentLoaded', function () {
+    // ログインチェック
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    if (!currentUser || currentUser.role !== 'admin') {
+        window.location.href = 'login.html';
+        return;
+    }
     // グローバル変数
     let students = [...sampleStudents];
     let currentStudent = null;

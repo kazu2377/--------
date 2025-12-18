@@ -13,7 +13,14 @@
 <body>
     <div class="container">
         <header>
-            <h1>就職支援管理システム</h1>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <h1>就職支援管理システム</h1>
+                <div style="display: flex; gap: 12px;">
+                    <button class="logout-btn"
+                        onclick="localStorage.removeItem('currentUser'); window.location.href='login.html';"
+                        style="padding: 8px 16px; border: 1px solid rgba(255,255,255,0.2);">ログアウト</button>
+                </div>
+            </div>
             <div class="filters">
                 <select id="courseFilter">
                     <option value="">すべてのコース</option>

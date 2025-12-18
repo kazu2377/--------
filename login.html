@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ログイン | 就職支援管理システム</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-header h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .login-header p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .login-form .form-group {
+            margin-bottom: 20px;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-login:hover {
+            background: var(--primary-light);
+            transform: translateY(-1px);
+        }
+
+        .demo-accounts {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .demo-accounts p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .demo-btn {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 8px;
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .demo-btn:hover {
+            background: var(--border);
+        }
+
+        .admin-link {
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        .admin-link a {
+            font-size: 0.875rem;
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-card">
+        <div class="login-header">
+            <h1>就職支援管理システム</h1>
+            <p>アカウントにログインしてください</p>
+        </div>
+        <form id="loginForm" class="login-form">
+            <div class="form-group">
+                <label for="username">メールアドレス / ID</label>
+                <input type="text" id="username" class="form-control" placeholder="example@mail.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">パスワード</label>
+                <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-login">ログイン</button>
+        </form>
+
+        <div class="demo-accounts">
+            <p>デモ用アカウント:</p>
+            <button class="demo-btn" onclick="loginDemo('admin')">管理者としてログイン (全データ参照)</button>
+            <button class="demo-btn" onclick="loginDemo('STD001')">受講生: 山田 太郎 としてログイン</button>
+            <button class="demo-btn" onclick="loginDemo('STD002')">受講生: 佐藤 花子 としてログイン</button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('デモ用ボタンを使用してください');
+        });
+
+        function loginDemo(role) {
+            if (role === 'admin') {
+                localStorage.setItem('currentUser', JSON.stringify({ role: 'admin' }));
+                window.location.href = 'index.html';
+            } else {
+                const student = sampleStudents.find(s => s.id === role);
+                localStorage.setItem('currentUser', JSON.stringify({ role: 'student', id: student.id }));
+                window.location.href = 'student.html';
+            }
+        }
+    </script>
+</body>
+
+</html>
