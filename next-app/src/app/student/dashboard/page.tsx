@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { LogOut, Plus } from "lucide-react";
 
 export default async function StudentDashboard() {
@@ -13,33 +14,43 @@ export default async function StudentDashboard() {
     }
 
     // Fetch student profile and applications
-    // Note: RLS ensures we only fetch our own data if we query 'students' directly or use user.id
-    // We need to find the student record associated with this user.
-    const { data: student } = await supabase
+    const { data: student, error } = await supabase
         .from("students")
         .select(`
-        *,
-        profiles (full_name),
-        applications (*)
-    `)
+            *,
+            profiles (full_name),
+            applications (*)
+        `)
         .eq("id", user.id)
         .single();
 
-    if (!student) {
-        // Handle case where profile exists but student record doesn't (maybe new user not fully set up)
-        // For MVP, just show empty state or redirect
+    if (error || !student) {
+        // ... (keep the error state for now to see if recursion is gone)
+        console.error("Student data fetch error:", error);
         return (
             <div className="p-8">
                 <h1 className="text-2xl font-bold">受講生データの読み込みエラー</h1>
-                <p>あなたの受講生データが見つかりません。管理者に連絡してください。</p>
-                <form action={async () => {
-                    "use server";
-                    const supabase = await createClient();
-                    await supabase.auth.signOut();
-                    redirect("/login");
-                }}>
-                    <button className="mt-4 px-4 py-2 bg-red-600 text-white rounded">ログアウト</button>
-                </form>
+                <p className="text-red-500 font-mono text-sm mb-4">{error?.message || "データが見つかりませんでした。"}</p>
+                <p>User ID: {user.id}</p>
+                <div className="flex gap-4 mt-6">
+                    <form action={async () => {
+                        "use server";
+                        const supabase = await createClient();
+                        await supabase.auth.signOut();
+                        redirect("/login");
+                    }}>
+                        <button className="px-4 py-2 bg-slate-200 text-slate-700 rounded hover:bg-slate-300">ログイン画面へ戻る</button>
+                    </form>
+                    <form action={async () => {
+                        "use server";
+                        const supabase = await createClient();
+                        // データの自己修復を試みる（既存ユーザー用）
+                        await supabase.from("students").insert({ id: user.id }).select().single();
+                        revalidatePath("/student/dashboard");
+                    }}>
+                        <button className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">データを修復して再試行</button>
+                    </form>
+                </div>
             </div>
         );
     }

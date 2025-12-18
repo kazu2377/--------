@@ -1,10 +1,12 @@
-import { login } from "./actions";
+import { login, signup } from "./actions";
 
-export default function LoginPage({
+export default async function LoginPage({
     searchParams,
 }: {
-    searchParams: { message: string; error: string };
+    searchParams: Promise<{ message: string; error: string }>;
 }) {
+    const params = await searchParams;
+
     return (
         <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
             <div className="w-full max-w-md space-y-8 rounded-lg bg-white p-8 shadow-xl dark:bg-slate-900">
@@ -13,12 +15,24 @@ export default function LoginPage({
                         就職支援管理システム
                     </h1>
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                        アカウントにログインしてください
+                        ログインまたは新規登録してください
                     </p>
                 </div>
 
                 <form className="mt-8 space-y-6">
                     <div className="space-y-4 rounded-md shadow-sm">
+                        <div>
+                            <label htmlFor="full_name" className="sr-only">
+                                Full Name (for Signup)
+                            </label>
+                            <input
+                                id="full_name"
+                                name="full_name"
+                                type="text"
+                                className="relative block w-full rounded-t-md border-0 py-1.5 text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
+                                placeholder="氏名 (新規登録時のみ)"
+                            />
+                        </div>
                         <div>
                             <label htmlFor="email" className="sr-only">
                                 Email address
@@ -29,7 +43,7 @@ export default function LoginPage({
                                 type="email"
                                 autoComplete="email"
                                 required
-                                className="relative block w-full rounded-t-md border-0 py-1.5 text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
+                                className="relative block w-full border-0 py-1.5 text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
                                 placeholder="メールアドレス"
                             />
                         </div>
@@ -49,19 +63,33 @@ export default function LoginPage({
                         </div>
                     </div>
 
-                    {searchParams?.error && (
+                    {params?.error && (
                         <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                            {searchParams.error}
+                            {params.error}
+                        </div>
+                    )}
+                    {params?.message && (
+                        <div className="rounded-md bg-emerald-50 p-4 text-sm text-emerald-700">
+                            {params.message}
                         </div>
                     )}
 
-                    <div>
+                    <div className="flex flex-col gap-3">
                         <button
                             formAction={login}
                             className="group relative flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                         >
                             ログイン
                         </button>
+                        <button
+                            formAction={signup}
+                            className="group relative flex w-full justify-center rounded-md bg-white border border-indigo-600 px-3 py-2 text-sm font-semibold text-indigo-600 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                        >
+                            テスト用アカウント作成 (新規登録)
+                        </button>
+                        <p className="text-xs text-muted text-center pt-2">
+                            ※新規登録時に「氏名」を入力してください。
+                        </p>
                     </div>
                 </form>
             </div>
