@@ -1,8 +1,15 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
-import { LogOut, Search, UserPlus } from "lucide-react";
+import { LogOut, UserPlus } from "lucide-react";
+import AdminSearchFilter from "@/components/AdminSearchFilter";
+import StudentEditModal from "@/components/StudentEditModal";
 
-export default async function AdminDashboard() {
+export default async function AdminDashboard({
+    searchParams,
+}: {
+    searchParams: Promise<{ course_id?: string; month?: string }>;
+}) {
+    const params = await searchParams;
     const supabase = await createClient();
     const {
         data: { user },
@@ -12,36 +19,39 @@ export default async function AdminDashboard() {
         return redirect("/login");
     }
 
-    // Fetch students data
-    const { data: students } = await supabase
+    // Fetch courses for the filter and modals
+    const { data: courses } = await supabase.from("courses").select("*");
+
+    // Build the query with filters
+    let query = supabase
         .from("students")
         .select(`
-      *,
-      profiles (full_name),
-      courses (name),
-      applications (*)
-    `);
+            *,
+            profiles (full_name),
+            courses (name),
+            applications (*)
+        `);
 
-    // KPI Calculations (Simplified for MVP)
-    const totalStudents = students?.length || 0;
-    // Calculate other KPIs based on applications...
+    if (params.course_id) {
+        query = query.eq("course_id", params.course_id);
+    }
 
-    // Calculate Total Applications
-    let totalApplications = 0;
-    let passedDocuments = 0;
-    let offers = 0;
-    let interviews = 0;
+    // Simplistic month filter (checks if graduation_date or created_at matches)
+    // For this MVP, let's filter by graduation_date if it starts with the month string (YYYY-MM)
+    if (params.month) {
+        query = query.gte("updated_at", `${params.month}-01`).lt("updated_at", `${params.month}-31`); // Placeholder logic
+    }
 
-    students?.forEach(student => {
-        const apps = student.applications || [];
-        totalApplications += apps.length;
-        passedDocuments += apps.filter((a: any) => a.document_result === '通過').length;
-        offers += apps.filter((a: any) => a.has_job_offer).length;
-        interviews += apps.filter((a: any) => a.has_interview).length;
-    });
+    const { data: students } = await query;
 
-    const documentPassRate = totalApplications > 0 ? Math.round((passedDocuments / totalApplications) * 100) : 0;
-    const offerRate = interviews > 0 ? Math.round((offers / interviews) * 100) : 0; // Defines as Offer / Interview in original script? Or Offer / Application? Original script: offers / interviews.
+    // KPI Calculations
+    const totalApplications = students?.reduce((acc, s) => acc + (s.applications?.length || 0), 0) || 0;
+    const passedDocs = students?.reduce((acc, s) => acc + (s.applications?.filter((a: any) => a.document_result === '通過').length || 0), 0) || 0;
+    const totalOffers = students?.reduce((acc, s) => acc + (s.applications?.filter((a: any) => a.has_job_offer).length || 0), 0) || 0;
+    const totalInterviews = students?.reduce((acc, s) => acc + (s.applications?.filter((a: any) => a.has_interview).length || 0), 0) || 0;
+
+    const docRate = totalApplications > 0 ? Math.round((passedDocs / totalApplications) * 100) : 0;
+    const offerRate = totalInterviews > 0 ? Math.round((totalOffers / totalInterviews) * 100) : 0;
 
     return (
         <div className="container mx-auto p-6 max-w-7xl">
@@ -61,34 +71,22 @@ export default async function AdminDashboard() {
                     </form>
                 </div>
                 <div className="w-full flex gap-3 items-center">
-                    {/* Filters (Simplified UI) */}
-                    <div className="flex gap-3">
-                        <select className="bg-primary-light border border-white/10 text-white px-4 py-2.5 rounded-xl text-sm focus:border-accent outline-none">
-                            <option value="">すべてのコース</option>
-                            {(await supabase.from("courses").select("id, name")).data?.map(c => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
-                        </select>
-                        <input type="month" className="bg-primary-light border border-white/10 text-white px-4 py-2.5 rounded-xl text-sm focus:border-accent outline-none" />
-                        <button className="bg-accent text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-accent-hover transition-transform hover:-translate-y-px shadow-sm">
-                            検索
-                        </button>
-                    </div>
+                    <AdminSearchFilter courses={courses || []} />
                 </div>
             </header>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border hover:-translate-y-1 hover:shadow-md hover:border-accent transition-all duration-300">
+                <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border">
                     <h3 className="text-muted text-sm font-semibold uppercase tracking-wider mb-2">応募企業数</h3>
                     <div className="text-4xl font-extrabold text-primary my-2">{totalApplications}</div>
-                    <div className="text-sm text-muted">全受講生合計</div>
+                    <div className="text-sm text-muted">検索条件の合計</div>
                 </div>
-                <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border hover:-translate-y-1 hover:shadow-md hover:border-accent transition-all duration-300">
+                <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border">
                     <h3 className="text-muted text-sm font-semibold uppercase tracking-wider mb-2">書類通過率</h3>
-                    <div className="text-4xl font-extrabold text-primary my-2">{documentPassRate}%</div>
-                    <div className="text-sm text-muted">前月比: <span className="text-emerald-500 font-semibold">-</span></div>
+                    <div className="text-4xl font-extrabold text-primary my-2">{docRate}%</div>
+                    <div className="text-sm text-muted">対象受講生の平均</div>
                 </div>
-                <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border hover:-translate-y-1 hover:shadow-md hover:border-accent transition-all duration-300">
+                <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border">
                     <h3 className="text-muted text-sm font-semibold uppercase tracking-wider mb-2">内定率</h3>
                     <div className="text-4xl font-extrabold text-primary my-2">{offerRate}%</div>
                     <div className="text-sm text-muted">目標: <span className="text-primary font-semibold">60%</span></div>
@@ -117,27 +115,25 @@ export default async function AdminDashboard() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                            {students?.map((student: any) => {
-                                const apps = student.applications || [];
-                                const dPassed = apps.filter((a: any) => a.document_result === '通過').length;
-                                const sOffers = apps.filter((a: any) => a.has_job_offer).length;
-                                const sInterviews = apps.filter((a: any) => a.has_interview).length;
+                            {students?.map((s: any) => {
+                                const apps = s.applications || [];
+                                const dPass = apps.filter((a: any) => a.document_result === '通過').length;
+                                const sOff = apps.filter((a: any) => a.has_job_offer).length;
+                                const sInt = apps.filter((a: any) => a.has_interview).length;
 
-                                const sDocRate = apps.length > 0 ? Math.round((dPassed / apps.length) * 100) : 0;
-                                const sOfferRate = sInterviews > 0 ? Math.round((sOffers / sInterviews) * 100) : 0;
+                                const sDocR = apps.length > 0 ? Math.round((dPass / apps.length) * 100) : 0;
+                                const sOffR = sInt > 0 ? Math.round((sOff / sInt) * 100) : 0;
 
                                 return (
-                                    <tr key={student.id} className="hover:bg-slate-50 transition-colors">
-                                        <td className="px-6 py-4 text-sm font-medium">{student.student_id}</td>
-                                        <td className="px-6 py-4 text-sm font-semibold text-primary">{student.profiles?.full_name}</td>
-                                        <td className="px-6 py-4 text-sm text-muted">{(student as any).courses?.name}</td>
+                                    <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                                        <td className="px-6 py-4 text-sm font-medium">{s.student_id}</td>
+                                        <td className="px-6 py-4 text-sm font-semibold text-primary">{s.profiles?.full_name}</td>
+                                        <td className="px-6 py-4 text-sm text-muted">{s.courses?.name}</td>
                                         <td className="px-6 py-4 text-sm">{apps.length}社</td>
-                                        <td className="px-6 py-4 text-sm">{sDocRate}%</td>
-                                        <td className="px-6 py-4 text-sm font-bold text-accent">{sOfferRate}%</td>
+                                        <td className="px-6 py-4 text-sm">{sDocR}%</td>
+                                        <td className="px-6 py-4 text-sm font-bold text-accent">{sOffR}%</td>
                                         <td className="px-6 py-4 text-sm">
-                                            <button className="border border-border bg-white hover:bg-primary hover:text-white px-3 py-1.5 rounded-md text-sm font-medium transition-colors">
-                                                詳細
-                                            </button>
+                                            <StudentEditModal student={s} courses={courses || []} />
                                         </td>
                                     </tr>
                                 );
@@ -145,7 +141,7 @@ export default async function AdminDashboard() {
                             {(!students || students.length === 0) && (
                                 <tr>
                                     <td colSpan={7} className="px-6 py-8 text-center text-muted">
-                                        受講生データがありません
+                                        該当する受講生がいません
                                     </td>
                                 </tr>
                             )}
