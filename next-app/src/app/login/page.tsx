@@ -1,3 +1,4 @@
+import { createClient } from "@/utils/supabase/server";
 import { login, signup } from "./actions";
 
 export default async function LoginPage({
@@ -6,6 +7,8 @@ export default async function LoginPage({
     searchParams: Promise<{ message: string; error: string }>;
 }) {
     const params = await searchParams;
+    const supabase = await createClient();
+    const { data: courses } = await supabase.from("courses").select("*");
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
@@ -23,7 +26,7 @@ export default async function LoginPage({
                     <div className="space-y-4 rounded-md shadow-sm">
                         <div>
                             <label htmlFor="full_name" className="sr-only">
-                                Full Name (for Signup)
+                                氏名
                             </label>
                             <input
                                 id="full_name"
@@ -34,8 +37,25 @@ export default async function LoginPage({
                             />
                         </div>
                         <div>
+                            <label htmlFor="course_id" className="sr-only">
+                                コース
+                            </label>
+                            <select
+                                id="course_id"
+                                name="course_id"
+                                className="relative block w-full border-0 py-1.5 text-slate-900 ring-1 ring-inset ring-slate-300 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3 bg-white"
+                            >
+                                <option value="">コースを選択 (新規登録時のみ)</option>
+                                {courses?.map((course) => (
+                                    <option key={course.id} value={course.id}>
+                                        {course.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
                             <label htmlFor="email" className="sr-only">
-                                Email address
+                                メールアドレス
                             </label>
                             <input
                                 id="email"
@@ -49,7 +69,7 @@ export default async function LoginPage({
                         </div>
                         <div>
                             <label htmlFor="password" className="sr-only">
-                                Password
+                                パスワード
                             </label>
                             <input
                                 id="password"

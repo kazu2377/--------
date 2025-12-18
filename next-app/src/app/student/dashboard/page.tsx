@@ -21,6 +21,7 @@ export default async function StudentDashboard() {
         .select(`
             *,
             profiles (full_name),
+            courses (name),
             applications (*)
         `)
         .eq("id", user.id)
@@ -74,7 +75,7 @@ export default async function StudentDashboard() {
                     </div>
                     <div>
                         <h1 className="text-2xl font-bold text-primary">{student.profiles?.full_name}</h1>
-                        <p className="text-muted text-sm">{student.course}</p>
+                        <p className="text-muted text-sm">{(student as any).courses?.name}</p>
                     </div>
                 </div>
                 <form action={async () => {

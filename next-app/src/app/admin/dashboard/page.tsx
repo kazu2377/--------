@@ -18,6 +18,7 @@ export default async function AdminDashboard() {
         .select(`
       *,
       profiles (full_name),
+      courses (name),
       applications (*)
     `);
 
@@ -64,6 +65,9 @@ export default async function AdminDashboard() {
                     <div className="flex gap-3">
                         <select className="bg-primary-light border border-white/10 text-white px-4 py-2.5 rounded-xl text-sm focus:border-accent outline-none">
                             <option value="">すべてのコース</option>
+                            {(await supabase.from("courses").select("id, name")).data?.map(c => (
+                                <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
                         </select>
                         <input type="month" className="bg-primary-light border border-white/10 text-white px-4 py-2.5 rounded-xl text-sm focus:border-accent outline-none" />
                         <button className="bg-accent text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-accent-hover transition-transform hover:-translate-y-px shadow-sm">
@@ -126,7 +130,7 @@ export default async function AdminDashboard() {
                                     <tr key={student.id} className="hover:bg-slate-50 transition-colors">
                                         <td className="px-6 py-4 text-sm font-medium">{student.student_id}</td>
                                         <td className="px-6 py-4 text-sm font-semibold text-primary">{student.profiles?.full_name}</td>
-                                        <td className="px-6 py-4 text-sm text-muted">{student.course}</td>
+                                        <td className="px-6 py-4 text-sm text-muted">{(student as any).courses?.name}</td>
                                         <td className="px-6 py-4 text-sm">{apps.length}社</td>
                                         <td className="px-6 py-4 text-sm">{sDocRate}%</td>
                                         <td className="px-6 py-4 text-sm font-bold text-accent">{sOfferRate}%</td>
