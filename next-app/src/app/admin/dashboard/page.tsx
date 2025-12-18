@@ -36,10 +36,9 @@ export default async function AdminDashboard({
         query = query.eq("course_id", params.course_id);
     }
 
-    // Simplistic month filter (checks if graduation_date or created_at matches)
-    // For this MVP, let's filter by graduation_date if it starts with the month string (YYYY-MM)
+    // Filter by graduation_date if month is provided (formatted as YYYY-MM)
     if (params.month) {
-        query = query.gte("updated_at", `${params.month}-01`).lt("updated_at", `${params.month}-31`); // Placeholder logic
+        query = query.gte("graduation_date", `${params.month}-01`).lte("graduation_date", `${params.month}-31`);
     }
 
     const { data: students } = await query;
