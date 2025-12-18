@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Edit2, X, Upload, Trash2, FileText, File } from "lucide-react";
 import { updateApplication, uploadAttachment, deleteAttachment } from "@/app/student/dashboard/actions";
 
@@ -9,6 +10,9 @@ export default function EditApplicationModal({ application }: { application: any
     const [isPending, setIsPending] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [activeTab, setActiveTab] = useState<'details' | 'documents'>('details');
+    // Initialize attachments state from props
+    const [attachments, setAttachments] = useState<any[]>(application.application_attachments || []);
+    const router = useRouter();
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -20,6 +24,7 @@ export default function EditApplicationModal({ application }: { application: any
         setIsPending(false);
         if (result?.success) {
             setIsOpen(false);
+            router.refresh();
         } else if (result?.error) {
             alert("エラーが発生しました: " + result.error);
         }
@@ -40,8 +45,13 @@ export default function EditApplicationModal({ application }: { application: any
         if (result?.error) {
             alert(result.error);
         } else {
+            // Add new attachment to list
+            if (result?.data) {
+                setAttachments(prev => [result.data, ...prev]);
+            }
             // Reset form
             (e.target as HTMLFormElement).reset();
+            router.refresh();
         }
     };
 
@@ -51,10 +61,14 @@ export default function EditApplicationModal({ application }: { application: any
         const result = await deleteAttachment(attachmentId);
         if (result?.error) {
             alert(result.error);
+        } else {
+            // Remove from list
+            setAttachments(prev => prev.filter(a => a.id !== attachmentId));
+            router.refresh();
         }
     };
 
-    const attachments = application.application_attachments || [];
+    // const attachments = application.application_attachments || []; // Removed derived variable
     const getCategoryLabel = (cat: string) => {
         switch (cat) {
             case 'resume': return '履歴書';

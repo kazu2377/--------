@@ -132,7 +132,7 @@ export async function uploadAttachment(applicationId: string, formData: FormData
     }
 
     // 2. Insert into DB
-    const { error: dbError } = await supabase
+    const { data: insertedData, error: dbError } = await supabase
         .from("application_attachments")
         .insert({
             application_id: applicationId,
@@ -140,7 +140,9 @@ export async function uploadAttachment(applicationId: string, formData: FormData
             file_name: file.name, // Save original name for display
             category,
             file_size: file.size,
-        });
+        })
+        .select()
+        .single();
 
     if (dbError) {
         // Rollback storage if possible, or leave it (orphan cleanup later)
@@ -149,7 +151,7 @@ export async function uploadAttachment(applicationId: string, formData: FormData
     }
 
     revalidatePath("/student/dashboard");
-    return { success: true };
+    return { success: true, data: insertedData };
 }
 
 export async function deleteAttachment(attachmentId: string) {
