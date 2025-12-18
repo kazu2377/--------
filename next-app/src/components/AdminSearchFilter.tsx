@@ -11,9 +11,12 @@ export default function AdminSearchFilter({ courses }: { courses: any[] }) {
     const [month, setMonth] = useState(searchParams.get("month") || "");
 
     const handleSearch = () => {
-        const params = new URLSearchParams();
+        const params = new URLSearchParams(searchParams.toString());
         if (courseId) params.set("course_id", courseId);
+        else params.delete("course_id");
+
         if (month) params.set("month", month);
+        else params.delete("month");
 
         router.push(`/admin/dashboard?${params.toString()}`);
     };
