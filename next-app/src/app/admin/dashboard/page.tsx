@@ -7,7 +7,7 @@ import StudentEditModal from "@/components/StudentEditModal";
 export default async function AdminDashboard({
     searchParams,
 }: {
-    searchParams: Promise<{ course_id?: string; month?: string; tab?: string }>;
+    searchParams: Promise<{ course_id?: string; month?: string; tab?: string; q?: string; status?: string; result?: string }>;
 }) {
     const params = await searchParams;
     const currentTab = params.tab || "students";
@@ -39,6 +39,11 @@ export default async function AdminDashboard({
     if (params.month) {
         studentsQuery = studentsQuery.gte("graduation_date", `${params.month}-01`).lte("graduation_date", `${params.month}-31`);
     }
+    // Simple filter for students tab (keyword only on name)
+    if (params.q) {
+        // We need to use inner join for filtering profile fields
+        studentsQuery = studentsQuery.ilike("profiles.full_name", `%${params.q}%`);
+    }
 
     const { data: students } = await studentsQuery;
 
@@ -49,6 +54,8 @@ export default async function AdminDashboard({
             *,
             students!inner (
                 student_id,
+                graduation_date,
+                course_id,
                 courses (name),
                 profiles (full_name)
             ),
@@ -61,20 +68,40 @@ export default async function AdminDashboard({
     if (params.month) {
         appsQuery = appsQuery.gte("students.graduation_date", `${params.month}-01`).lte("students.graduation_date", `${params.month}-31`);
     }
+    if (params.status) {
+        appsQuery = appsQuery.eq("status", params.status);
+    }
+    if (params.result) {
+        appsQuery = appsQuery.eq("document_result", params.result);
+    }
 
     appsQuery = appsQuery.order('created_at', { ascending: false });
 
     const { data: rawApplications } = await appsQuery;
 
+    // Filter by keyword in memory for more flexibility (cross-table OR)
+    let filteredApps = rawApplications || [];
+    if (params.q) {
+        const q = params.q.toLowerCase();
+        filteredApps = filteredApps.filter((app: any) => {
+            const studentName = app.students?.profiles?.full_name?.toLowerCase() || "";
+            const company = app.company?.toLowerCase() || "";
+            const position = app.position?.toLowerCase() || "";
+            const attachments = app.application_attachments?.some((a: any) => a.file_name.toLowerCase().includes(q)) || false;
+
+            return studentName.includes(q) || company.includes(q) || position.includes(q) || attachments;
+        });
+    }
+
     // Generate signed URLs for attachments
-    const allApplications = rawApplications ? await Promise.all(rawApplications.map(async (app: any) => {
+    const allApplications = await Promise.all(filteredApps.map(async (app: any) => {
         const attachments = app.application_attachments || [];
         const attachmentsWithUrls = await Promise.all(attachments.map(async (file: any) => {
             const { data } = await supabase.storage.from('application-attachments').createSignedUrl(file.file_path, 3600);
             return { ...file, signedUrl: data?.signedUrl };
         }));
         return { ...app, application_attachments: attachmentsWithUrls };
-    })) : [];
+    }));
 
     // KPI Calculations
     const totalApplications = students?.reduce((acc, s) => acc + (s.applications?.length || 0), 0) || 0;
@@ -129,13 +156,13 @@ export default async function AdminDashboard({
                 <div className="p-6 border-b border-border bg-white flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
                         <a
-                            href={`/admin/dashboard?tab=students${params.course_id ? `&course_id=${params.course_id}` : ''}${params.month ? `&month=${params.month}` : ''}`}
+                            href={`/admin/dashboard?tab=students&${new URLSearchParams(Object.entries(params).filter(([k, v]) => k !== 'tab' && v).map(([k, v]) => [k, v as string])).toString()}`}
                             className={`px-4 py-2 rounded-md text-sm font-bold transition-all ${currentTab === 'students' ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-primary'}`}
                         >
                             受講生一覧
                         </a>
                         <a
-                            href={`/admin/dashboard?tab=applications${params.course_id ? `&course_id=${params.course_id}` : ''}${params.month ? `&month=${params.month}` : ''}`}
+                            href={`/admin/dashboard?tab=applications&${new URLSearchParams(Object.entries(params).filter(([k, v]) => k !== 'tab' && v).map(([k, v]) => [k, v as string])).toString()}`}
                             className={`px-4 py-2 rounded-md text-sm font-bold transition-all ${currentTab === 'applications' ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-primary'}`}
                         >
                             応募企業一覧
@@ -214,7 +241,7 @@ export default async function AdminDashboard({
                                     <tr key={app.id} className="hover:bg-slate-50 transition-colors">
                                         <td className="px-6 py-4 text-sm font-semibold text-primary">{app.students?.profiles?.full_name}</td>
                                         <td className="px-6 py-4 text-sm text-muted">{app.students?.courses?.name}</td>
-                                        <td className="px-6 py-4 text-sm font-bold">{app.company_name}</td>
+                                        <td className="px-6 py-4 text-sm font-bold">{app.company}</td>
                                         <td className="px-6 py-4 text-sm">{app.position}</td>
                                         <td className="px-6 py-4 text-sm">
                                             <span className={`px-2 py-1 rounded-full text-xs font-bold ${app.status === '選考中' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
