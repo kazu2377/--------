@@ -51,7 +51,8 @@ export default async function AdminDashboard({
                 student_id,
                 courses (name),
                 profiles (full_name)
-            )
+            ),
+            application_attachments (*)
         `);
 
     if (params.course_id) {
@@ -63,7 +64,17 @@ export default async function AdminDashboard({
 
     appsQuery = appsQuery.order('created_at', { ascending: false });
 
-    const { data: allApplications } = await appsQuery;
+    const { data: rawApplications } = await appsQuery;
+
+    // Generate signed URLs for attachments
+    const allApplications = rawApplications ? await Promise.all(rawApplications.map(async (app: any) => {
+        const attachments = app.application_attachments || [];
+        const attachmentsWithUrls = await Promise.all(attachments.map(async (file: any) => {
+            const { data } = await supabase.storage.from('application-attachments').createSignedUrl(file.file_path, 3600);
+            return { ...file, signedUrl: data?.signedUrl };
+        }));
+        return { ...app, application_attachments: attachmentsWithUrls };
+    })) : [];
 
     // KPI Calculations
     const totalApplications = students?.reduce((acc, s) => acc + (s.applications?.length || 0), 0) || 0;
@@ -195,7 +206,7 @@ export default async function AdminDashboard({
                                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-muted">応募職種</th>
                                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-muted">ステータス</th>
                                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-muted">結果</th>
-                                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-muted">応募日</th>
+                                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-muted">提出書類</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -216,8 +227,25 @@ export default async function AdminDashboard({
                                             </span>
                                             {app.has_job_offer && <span className="ml-2 inline-block px-1.5 py-0.5 bg-yellow-400 text-white text-[10px] rounded animate-pulse">内定</span>}
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-muted">
-                                            {app.application_date ? new Date(app.application_date).toLocaleDateString('ja-JP') : "-"}
+                                        <td className="px-6 py-4 text-sm">
+                                            {app.application_attachments?.length > 0 ? (
+                                                <div className="flex flex-wrap gap-2">
+                                                    {app.application_attachments.map((file: any) => (
+                                                        <a
+                                                            key={file.id}
+                                                            href={file.signedUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-1 bg-slate-100 hover:bg-primary-light hover:text-white px-2 py-1 rounded text-xs transition-colors"
+                                                            title={file.file_name}
+                                                        >
+                                                            <span className="max-w-[100px] truncate">{file.file_name}</span>
+                                                        </a>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <span className="text-muted text-xs">-</span>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
