@@ -229,7 +229,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // 応募一覧テーブルをレンダリング
     function renderApplicationsTable(applications) {
         if (applications.length === 0) {
-            return '<p>応募情報がありません。</p>';
+            return `
+                <p>応募情報がありません。</p>
+                <button class="btn-primary" id="addApplicationBtn">
+                    <span class="material-icons">add</span> 応募を追加
+                </button>
+            `;
         }
         
         return `
@@ -257,12 +262,16 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <td>${app.documentResult || '-'}</td>
                                 <td>
                                     <button class="btn-edit" data-index="${index}">編集</button>
+                                    <button class="btn-delete" data-index="${index}">削除</button>
                                 </td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
             </div>
+            <button class="btn-primary" id="addApplicationBtn">
+                <span class="material-icons">add</span> 応募を追加
+            </button>
         `;
     }
     
@@ -498,6 +507,7 @@ document.addEventListener('DOMContentLoaded', function() {
             position: document.getElementById('position').value,
             source: document.getElementById('source').value,
             status: '応募中',
+            documentResult: '審査中',
             resumeCreated: false,
             workHistoryCreated: false,
             portfolioSubmitted: false
@@ -515,8 +525,158 @@ document.addEventListener('DOMContentLoaded', function() {
         // テーブルとKPIを更新
         renderStudentTable(students);
         updateKPIs(students);
+        
+        // ローカルストレージを更新
+        localStorage.setItem('students', JSON.stringify(students));
     }
     
+    // 応募情報編集フォームを表示
+    function showEditApplicationForm(applicationIndex) {
+        const application = currentStudent.applications[applicationIndex];
+        const detailEl = document.getElementById('studentDetail');
+        
+        detailEl.innerHTML = `
+            <h3>応募情報を編集</h3>
+            <form id="editApplicationForm" data-index="${applicationIndex}">
+                <div class="form-group">
+                    <label for="editCompanyName">企業名</label>
+                    <input type="text" id="editCompanyName" class="form-control" value="${application.company || ''}" required>
+                </div>
+                <div class="form-group">
+                    <label for="editApplicationDate">応募日</label>
+                    <input type="date" id="editApplicationDate" class="form-control" 
+                           value="${application.date || ''}" required>
+                </div>
+                <div class="form-group">
+                    <label for="editPosition">職種</label>
+                    <input type="text" id="editPosition" class="form-control" 
+                           value="${application.position || ''}" required>
+                </div>
+                <div class="form-group">
+                    <label for="editSource">応募経路</label>
+                    <select id="editSource" class="form-control" required>
+                        <option value="ハローワーク" ${application.source === 'ハローワーク' ? 'selected' : ''}>ハローワーク</option>
+                        <option value="学校紹介" ${application.source === '学校紹介' ? 'selected' : ''}>学校紹介</option>
+                        <option value="求人サイト" ${application.source === '求人サイト' ? 'selected' : ''}>求人サイト</option>
+                        <option value="企業直接" ${application.source === '企業直接' ? 'selected' : ''}>企業直接</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editStatus">ステータス</label>
+                    <select id="editStatus" class="form-control" required>
+                        <option value="応募中" ${application.status === '応募中' ? 'selected' : ''}>応募中</option>
+                        <option value="書類通過" ${application.status === '書類通過' ? 'selected' : ''}>書類通過</option>
+                        <option value="書類不通過" ${application.status === '書類不通過' ? 'selected' : ''}>書類不通過</option>
+                        <option value="内定" ${application.status === '内定' ? 'selected' : ''}>内定</option>
+                        <option value="不採用" ${application.status === '不採用' ? 'selected' : ''}>不採用</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editDocumentResult">書類結果</label>
+                    <select id="editDocumentResult" class="form-control">
+                        <option value="">選択してください</option>
+                        <option value="通過" ${application.documentResult === '通過' ? 'selected' : ''}>通過</option>
+                        <option value="不通過" ${application.documentResult === '不通過' ? 'selected' : ''}>不通過</option>
+                        <option value="審査中" ${!application.documentResult || application.documentResult === '審査中' ? 'selected' : ''}>審査中</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>書類作成状況</label>
+                    <div>
+                        <label style="display: block;">
+                            <input type="checkbox" name="resumeCreated" ${application.resumeCreated ? 'checked' : ''}>
+                            履歴書作成済み
+                        </label>
+                        <label style="display: block;">
+                            <input type="checkbox" name="workHistoryCreated" ${application.workHistoryCreated ? 'checked' : ''}>
+                            職務経歴書作成済み
+                        </label>
+                        <label style="display: block;">
+                            <input type="checkbox" name="portfolioSubmitted" ${application.portfolioSubmitted ? 'checked' : ''}>
+                            ポートフォリオ提出済み
+                        </label>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="cancelEditApplication">キャンセル</button>
+                    <button type="submit" class="btn-primary">保存</button>
+                </div>
+            </form>
+        `;
+
+        // フォームのイベントリスナーを設定
+        const form = document.getElementById('editApplicationForm');
+        form.addEventListener('submit', handleEditApplicationSubmit);
+        
+        const cancelBtn = document.getElementById('cancelEditApplication');
+        cancelBtn.addEventListener('click', () => {
+            showStudentDetail(currentStudent.id);
+        });
+    }
+
+    // 編集フォームの送信を処理
+    function handleEditApplicationSubmit(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const applicationIndex = parseInt(form.dataset.index, 10);
+        const application = currentStudent.applications[applicationIndex];
+        
+        // フォームの値を取得して更新
+        application.company = document.getElementById('editCompanyName').value;
+        application.date = document.getElementById('editApplicationDate').value;
+        application.position = document.getElementById('editPosition').value;
+        application.source = document.getElementById('editSource').value;
+        application.status = document.getElementById('editStatus').value;
+        application.documentResult = document.getElementById('editDocumentResult').value;
+        
+        // チェックボックスの値を取得
+        application.resumeCreated = document.querySelector('input[name="resumeCreated"]').checked;
+        application.workHistoryCreated = document.querySelector('input[name="workHistoryCreated"]').checked;
+        application.portfolioSubmitted = document.querySelector('input[name="portfolioSubmitted"]').checked;
+        
+        // 学生詳細を再表示
+        showStudentDetail(currentStudent.id);
+        
+        // テーブルとKPIを更新
+        renderStudentTable(students);
+        updateKPIs(students);
+        
+        // ローカルストレージを更新
+        localStorage.setItem('students', JSON.stringify(students));
+    }
+
+    // 学生詳細表示時に編集ボタンのイベントを設定
+    function setupEditButtons() {
+        document.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const index = parseInt(e.target.dataset.index, 10);
+                showEditApplicationForm(index);
+            });
+        });
+    }
+
+    // 初期化時にローカルストレージからデータを読み込む
+    function loadFromLocalStorage() {
+        const savedStudents = localStorage.getItem('students');
+        if (savedStudents) {
+            students = JSON.parse(savedStudents);
+        } else {
+            // 初回起動時はサンプルデータを使用
+            students = [...sampleStudents];
+            localStorage.setItem('students', JSON.stringify(students));
+        }
+    }
+
     // 初期化を実行
+    loadFromLocalStorage();
     init();
+    
+    // 学生詳細を表示する関数をオーバーライドして編集ボタンの設定を追加
+    const originalShowStudentDetail = showStudentDetail;
+    showStudentDetail = function(studentId) {
+        originalShowStudentDetail(studentId);
+        // 非同期でDOMが更新されるのを待ってから実行
+        setTimeout(setupEditButtons, 0);
+    };
 });
