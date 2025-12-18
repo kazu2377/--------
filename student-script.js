@@ -56,9 +56,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     <tr>
                         <th>応募日</th>
                         <th>企業名</th>
-                        <th>職種</th>
                         <th>ステータス</th>
-                        <th>書類結果</th>
+                        <th>書類準備</th>
                         <th>アクション</th>
                     </tr>
                 </thead>
@@ -66,13 +65,23 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
 
         apps.forEach((app, index) => {
+            const resumeStatus = app.resumeCreated ? '<span style="color:#10b981; font-weight:bold;" title="履歴書OK">✓履歴</span>' : '<span style="color:#cbd5e1">履歴</span>';
+            const workStatus = app.workHistoryCreated ? '<span style="color:#10b981; font-weight:bold;" title="職務経歴書OK">✓職歴</span>' : '<span style="color:#cbd5e1">職歴</span>';
+            const portStatus = app.portfolioSubmitted ? '<span style="color:#10b981; font-weight:bold;" title="ポートフォリオOK">✓PF</span>' : '<span style="color:#cbd5e1">PF</span>';
+
             html += `
                 <tr>
                     <td>${app.date || '-'}</td>
-                    <td style="font-weight: 600;">${app.company}</td>
-                    <td>${app.position}</td>
-                    <td>${getStatusBadge(app.status)}</td>
-                    <td>${app.documentResult || '審査中'}</td>
+                    <td style="font-weight: 600;">
+                        ${app.company}
+                        <div style="font-size:0.75rem; color:#64748b; font-weight:400;">${app.position}</div>
+                    </td>
+                    <td>${getStatusBadge(app.status)}<br><span style="font-size:0.7em; color:#64748b;">${app.documentResult || ''}</span></td>
+                    <td>
+                        <div style="display:flex; gap:8px; font-size:0.75rem;">
+                            ${resumeStatus} ${workStatus} ${portStatus}
+                        </div>
+                    </td>
                     <td>
                         <button class="btn-edit" onclick="editApp(${index})">編集</button>
                     </td>
@@ -125,7 +134,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function showAppForm(index = null) {
         const isEdit = index !== null;
         const app = isEdit ? currentStudent.applications[index] : {
-            company: '', date: '', position: '', source: '求人サイト', status: '応募中'
+            company: '', date: '', position: '', source: '求人サイト', status: '応募中',
+            resumeCreated: false, workHistoryCreated: false, portfolioSubmitted: false
         };
 
         const modalBody = document.getElementById('modalBody');
@@ -148,12 +158,35 @@ document.addEventListener('DOMContentLoaded', function () {
                     <select id="appStatus" class="form-control">
                         <option value="応募中" ${app.status === '応募中' ? 'selected' : ''}>応募中</option>
                         <option value="書類通過" ${app.status === '書類通過' ? 'selected' : ''}>書類通過</option>
+                        <option value="内定" ${app.status === '内定' ? 'selected' : ''}>内定</option>
                         <option value="不採用" ${app.status === '不採用' ? 'selected' : ''}>不採用</option>
                     </select>
                 </div>
-                <div class="form-actions">
-                    <button type="button" class="btn-secondary" onclick="document.getElementById('appModal').style.display='none'">キャンセル</button>
-                    <button type="submit" class="btn-primary">保存</button>
+                
+                <div class="form-group" style="background: #f8fafc; padding: 16px; border-radius: 8px;">
+                    <label style="margin-bottom: 12px; display: block;">提出書類の準備状況</label>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="appResume" ${app.resumeCreated ? 'checked' : ''}>
+                            履歴書の作成・更新
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="appWorkHistory" ${app.workHistoryCreated ? 'checked' : ''}>
+                            職務経歴書の作成・更新
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="appPortfolio" ${app.portfolioSubmitted ? 'checked' : ''}>
+                            ポートフォリオの準備
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="justify-content: space-between;">
+                    ${isEdit ? `<button type="button" class="btn-delete" onclick="deleteApp(${index})" style="background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; margin-right: auto;">削除</button>` : '<div></div>'}
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn-secondary" onclick="document.getElementById('appModal').style.display='none'">キャンセル</button>
+                        <button type="submit" class="btn-primary">保存</button>
+                    </div>
                 </div>
             </form>
         `;
@@ -165,7 +198,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 company: document.getElementById('compName').value,
                 date: document.getElementById('appDate').value,
                 position: document.getElementById('appPos').value,
-                status: document.getElementById('appStatus').value
+                status: document.getElementById('appStatus').value,
+                resumeCreated: document.getElementById('appResume').checked,
+                workHistoryCreated: document.getElementById('appWorkHistory').checked,
+                portfolioSubmitted: document.getElementById('appPortfolio').checked
             };
 
             if (isEdit) {
@@ -185,6 +221,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.editApp = function (index) {
         showAppForm(index);
+    };
+
+    window.deleteApp = function (index) {
+        if (confirm('この応募情報を削除してもよろしいですか？')) {
+            currentStudent.applications.splice(index, 1);
+            saveData();
+            appModal.style.display = 'none';
+            renderStats();
+            renderApplications();
+        }
     };
 
     function saveData() {
