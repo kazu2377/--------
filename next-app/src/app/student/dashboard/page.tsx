@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { LogOut } from "lucide-react";
 import AddApplicationModal from "@/components/AddApplicationModal";
+import EditApplicationModal from "@/components/EditApplicationModal";
 
 export default async function StudentDashboard() {
     const supabase = await createClient();
@@ -169,7 +170,7 @@ export default async function StudentDashboard() {
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <button className="text-xs border border-border bg-slate-50 px-2 py-1 rounded hover:bg-white hover:border-accent">編集</button>
+                                            <EditApplicationModal application={app} />
                                         </td>
                                     </tr>
                                 ))}
