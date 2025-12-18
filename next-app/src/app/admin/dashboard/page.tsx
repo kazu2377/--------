@@ -103,11 +103,11 @@ export default async function AdminDashboard({
         return { ...app, application_attachments: attachmentsWithUrls };
     }));
 
-    // KPI Calculations
-    const totalApplications = students?.reduce((acc, s) => acc + (s.applications?.length || 0), 0) || 0;
-    const passedDocs = students?.reduce((acc, s) => acc + (s.applications?.filter((a: any) => a.document_result === '通過').length || 0), 0) || 0;
-    const totalOffers = students?.reduce((acc, s) => acc + (s.applications?.filter((a: any) => a.has_job_offer).length || 0), 0) || 0;
-    const totalInterviews = students?.reduce((acc, s) => acc + (s.applications?.filter((a: any) => a.has_interview).length || 0), 0) || 0;
+    // KPI Calculations (Based on filtered applications)
+    const totalApplications = filteredApps.length;
+    const passedDocs = filteredApps.filter((a: any) => a.document_result === '通過').length;
+    const totalOffers = filteredApps.filter((a: any) => a.has_job_offer).length;
+    const totalInterviews = filteredApps.filter((a: any) => a.has_interview).length;
 
     const docRate = totalApplications > 0 ? Math.round((passedDocs / totalApplications) * 100) : 0;
     const offerRate = totalInterviews > 0 ? Math.round((totalOffers / totalInterviews) * 100) : 0;
@@ -143,7 +143,7 @@ export default async function AdminDashboard({
                 <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border">
                     <h3 className="text-muted text-sm font-semibold uppercase tracking-wider mb-2">書類通過率</h3>
                     <div className="text-4xl font-extrabold text-primary my-2">{docRate}%</div>
-                    <div className="text-sm text-muted">対象受講生の平均</div>
+                    <div className="text-sm text-muted">対象データの平均</div>
                 </div>
                 <div className="bg-surface p-6 rounded-2xl shadow-sm border border-border">
                     <h3 className="text-muted text-sm font-semibold uppercase tracking-wider mb-2">内定率</h3>

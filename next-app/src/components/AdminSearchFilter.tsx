@@ -24,6 +24,16 @@ export default function AdminSearchFilter({ courses }: { courses: any[] }) {
         router.push(`/admin/dashboard?${params.toString()}`);
     };
 
+    const handleReset = () => {
+        const tab = searchParams.get("tab") || "students";
+        router.push(`/admin/dashboard?tab=${tab}`);
+        setQ("");
+        setCourseId("");
+        setMonth("");
+        setStatus("");
+        setResult("");
+    };
+
     return (
         <div className="flex flex-wrap gap-3 items-center w-full">
             <div className="flex-1 min-w-[200px]">
@@ -73,12 +83,20 @@ export default function AdminSearchFilter({ courses }: { courses: any[] }) {
                 onChange={(e) => setMonth(e.target.value)}
                 className="bg-primary-light border border-white/10 text-white px-4 py-2.5 rounded-xl text-sm focus:border-accent outline-none bg-indigo-900"
             />
-            <button
-                onClick={handleSearch}
-                className="bg-accent text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-accent-hover transition-transform hover:-translate-y-px shadow-sm whitespace-nowrap"
-            >
-                検索
-            </button>
+            <div className="flex gap-2">
+                <button
+                    onClick={handleSearch}
+                    className="bg-accent text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-accent-hover transition-transform hover:-translate-y-px shadow-sm whitespace-nowrap"
+                >
+                    検索
+                </button>
+                <button
+                    onClick={handleReset}
+                    className="bg-white/10 text-white/70 px-4 py-2.5 rounded-xl font-medium hover:bg-white/20 hover:text-white transition-colors whitespace-nowrap border border-white/10"
+                >
+                    リセット
+                </button>
+            </div>
         </div>
     );
 }
